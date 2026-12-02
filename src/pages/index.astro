@@ -22,15 +22,6 @@ const books = (await getShelf()).filter((item) => !item.planned);
  */
 const publications = [
   {
-    title: 'Retiming Robot Demonstrations with a Learned Speed Prior',
-    authors: [
-      'Seungyong Moon', 'Deokjae Lee', 'Hansang Lee', 'Munkhtselmeg Battsengel', 'Youngin Kim',
-      'Seonghyeon Yun', 'Sungjin Jeon', 'SongEun Kim', 'Jeongmin Park', 'Hyun Oh Song',
-    ],
-    me: 7,
-    venue: 'Under review',
-  },
-  {
     title: 'From Drift to Coherence: Stabilizing Beliefs in LLMs',
     authors: ['SongEun Kim', 'Seungyoo Lee', 'Edwin Fong', 'Hyungi Lee', 'Juho Lee'],
     me: 0,
@@ -102,7 +93,7 @@ const hasPhoto = existsSync(join(process.cwd(), 'public', site.photo));
   <!-- Publications -->
   <section class="block">
     <Reveal>
-      <div class="block-head"><h2>Publications</h2></div>
+      <div class="block-head"><h2>Selected Publications</h2></div>
     </Reveal>
 
     <ol class="pub-list">
