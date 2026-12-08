@@ -212,6 +212,7 @@ const hasPhoto = existsSync(join(process.cwd(), 'public', site.photo));
               <div class="book-text">
                 <h3 class="display">
                   {item.href ? <a href={item.href}>{item.book.data.title}</a> : item.book.data.title}
+                  {item.book.data.status === 'in-progress' && <span class="status">(in progress)</span>}
                 </h3>
                 {item.book.data.subtitle && <p class="book-sub">{item.book.data.subtitle}</p>}
                 {item.book.data.description && <p class="book-desc">{item.book.data.description}</p>}
@@ -619,6 +620,16 @@ const hasPhoto = existsSync(join(process.cwd(), 'public', site.photo));
 
   .book-text h3 a:hover {
     color: var(--accent);
+  }
+
+  .book-text h3 .status {
+    margin-left: 0.4em;
+    font-family: var(--font-sans);
+    font-size: 0.5em;
+    font-weight: var(--weight-body);
+    font-style: italic;
+    color: var(--text-faint);
+    white-space: nowrap;
   }
 
   .book-sub {
