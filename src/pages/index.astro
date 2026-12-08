@@ -41,8 +41,10 @@ const shortList = (authors: string[], me: number) => {
   return out;
 };
 
-// Work on the left of the rail, research and education on the right.
-const side = (kind: string) => (kind === 'work' ? 'left' : 'right');
+// The timeline shows only when each thing started; the full span lives on the CV.
+const startOf = (period: string) => period.split(' to ')[0];
+const isCurrent = (period: string) => period.includes('present');
+const kindEmoji = { research: '📊', work: '💻', education: '🎓' } as const;
 
 // Real photo on the front, memoji on the back. Until the photo exists in
 // /public, show the memoji alone and skip the flip.
@@ -63,7 +65,7 @@ const hasPhoto = existsSync(join(process.cwd(), 'public', site.photo));
       ) : (
         <img class="avatar" src={site.avatar} alt="" width="200" height="200" />
       )}
-      <h1><span class="first">Songeun</span> <span class="last">Kim</span></h1>
+      <h1><span class="first">Songeun Olivia</span> <span class="last">Kim</span></h1>
       <p class="tagline">{site.tagline}</p>
       <p class="intro">
         Hello, I'm <span class="nowrap">Songeun Kim (김송은)</span> — or you can just call me Olivia.
@@ -78,8 +80,16 @@ const hasPhoto = existsSync(join(process.cwd(), 'public', site.photo));
 
     <Reveal delay={100} class="bio">
       <div class="prose">
-        <p>I am an undergraduate researcher majoring in Statistics at Seoul National University.</p>
         <p>
+          <svg class="lead-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z" />
+          </svg>
+          I am an undergraduate researcher majoring in Statistics at Seoul National University.
+        </p>
+        <p>
+          <svg class="lead-icon" viewBox="2 2 20 20" aria-hidden="true">
+            <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+          </svg>
           I am interested in{' '}
           <strong class="key">trustworthy decision-making under uncertainty, grounded in statistical thinking</strong>.
           In particular, I study how AI systems should update their beliefs as information accumulates
@@ -160,21 +170,23 @@ const hasPhoto = existsSync(join(process.cwd(), 'public', site.photo));
       <div class="block-head"><h2>Experience</h2></div>
     </Reveal>
 
-    <div class="tl-legend" aria-hidden="true">
-      <span>Work</span>
-      <span>Research</span>
-    </div>
-
     <ol class="timeline">
       {
         timeline.map((entry, i) => (
-          <li class={side(entry.data.kind)}>
-            <span class="dot" data-kind={entry.data.kind} />
-            <Reveal delay={i * 90} class="tl-card">
-              <p class="period">{entry.data.period}</p>
-              <h3>{entry.data.org}</h3>
-              <p class="org">{entry.data.title}</p>
-              {entry.data.description && <p class="desc">{entry.data.description}</p>}
+          <li class:list={[isCurrent(entry.data.period) && 'current']}>
+            <Reveal delay={i * 90} class="tl-row">
+              <p class="start">{startOf(entry.data.period)}</p>
+              <span class="dot" aria-hidden="true" />
+              <div class="tl-text">
+                <h3>
+                  <span class="emoji" role="img" aria-label={entry.data.kind}>{kindEmoji[entry.data.kind]}</span>
+                  {entry.data.org}
+                </h3>
+                <p class="role">
+                  {entry.data.title}
+                  {entry.data.description && ` (${entry.data.description})`}
+                </p>
+              </div>
             </Reveal>
           </li>
         ))
@@ -403,6 +415,16 @@ const hasPhoto = existsSync(join(process.cwd(), 'public', site.photo));
     text-underline-offset: 0.22em;
   }
 
+  /* Small filled accent icon leading a bio paragraph, sized to the text. */
+  .lead-icon {
+    display: inline;
+    width: 1em;
+    height: 1em;
+    margin-right: 0.55em;
+    vertical-align: -0.14em;
+    fill: var(--accent);
+  }
+
   .hero :global(.bio .prose) {
     max-width: none;
   }
@@ -475,103 +497,91 @@ const hasPhoto = existsSync(join(process.cwd(), 'public', site.photo));
     color: var(--text-faint);
   }
 
-  /* ---- Experience: centre rail, work left, research right ---- */
-
-  .tl-legend {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-16);
-    margin-bottom: var(--space-4);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-semibold);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-faint);
-  }
-
-  .tl-legend span:first-child {
-    text-align: right;
-  }
+  /* ---- Experience: start date, rail, then where and what ---- */
 
   .timeline {
-    position: relative;
     list-style: none;
     padding: 0;
     margin: 0;
   }
 
-  .timeline::before {
+  .timeline :global(.tl-row) {
+    display: grid;
+    grid-template-columns: 5.5rem 9px minmax(0, 1fr);
+    column-gap: var(--space-4);
+    position: relative;
+    padding-bottom: var(--space-8);
+  }
+
+  .timeline li:last-child :global(.tl-row) {
+    padding-bottom: 0;
+  }
+
+  /* The rail: runs from this dot down to the next one. */
+  .timeline li:not(:last-child) :global(.tl-row)::before {
     content: '';
     position: absolute;
-    top: 6px;
-    bottom: 6px;
-    left: 50%;
-    width: 3px;
-    transform: translateX(-50%);
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--accent-fill) 35%, var(--border));
+    top: 0.85em;
+    bottom: -0.35em;
+    left: calc(5.5rem + var(--space-4) + 4px);
+    width: 1px;
+    background: var(--border);
   }
 
-  .timeline li {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-16);
-  }
-
-  .timeline li + li {
-    margin-top: var(--space-6);
-  }
-
-  .timeline li.left :global(.tl-card) {
-    grid-column: 1;
+  .start {
+    padding-top: 0.15em;
+    font-size: var(--text-sm);
     text-align: right;
-  }
-
-  .timeline li.right :global(.tl-card) {
-    grid-column: 2;
+    font-weight: var(--weight-body);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-faint);
   }
 
   .dot {
-    position: absolute;
-    top: 4px;
-    left: 50%;
+    position: relative;
     z-index: 1;
-    width: 18px;
-    height: 18px;
-    transform: translateX(-50%);
+    width: 9px;
+    height: 9px;
+    margin-top: 0.55em;
     border-radius: 50%;
-    background: var(--bg);
-    border: 3px solid var(--accent-fill);
+    background: color-mix(in srgb, var(--text-faint) 70%, var(--bg));
   }
 
-  .dot[data-kind='research'] {
-    background: var(--accent-fill);
-    box-shadow: 0 0 0 4px var(--accent-subtle);
-  }
-
-  .period {
-    font-size: var(--text-xs);
-    font-weight: var(--weight-medium);
-    letter-spacing: 0.02em;
+  .current .start {
     color: var(--accent);
   }
 
+  .current .dot {
+    background: var(--accent-fill);
+  }
+
   .timeline h3 {
-    margin-top: var(--space-1);
-    font-size: var(--text-lg);
-  }
-
-  .org {
-    margin-top: 2px;
-    color: var(--text-muted);
-  }
-
-  .desc {
-    margin-top: var(--space-1);
-    font-size: var(--text-sm);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: var(--weight-medium);
     line-height: var(--leading-snug);
-    color: var(--text-faint);
+  }
+
+  /* Fixed slot so every name starts at the same x, whatever the emoji's
+     width; hung in the margin so a wrapped name lines up under itself. */
+  .timeline h3 {
+    padding-left: 1.55em;
+  }
+
+  .emoji {
+    display: inline-block;
+    width: 1.55em;
+    margin-left: -1.55em;
+  }
+
+  .timeline .role {
+    padding-left: 1.55rem;
+  }
+
+  .role {
+    margin-top: 2px;
+    font-weight: var(--weight-body);
+    color: var(--text-muted);
   }
 
   /* ---- Library ---- */
@@ -633,25 +643,6 @@ const hasPhoto = existsSync(join(process.cwd(), 'public', site.photo));
   }
 
   @media (max-width: 640px) {
-    .tl-legend {
-      display: none;
-    }
-    .timeline::before {
-      left: 9px;
-    }
-    .timeline li {
-      grid-template-columns: 1fr;
-      padding-left: var(--space-8);
-    }
-    .timeline li.left :global(.tl-card),
-    .timeline li.right :global(.tl-card) {
-      grid-column: 1;
-      text-align: left;
-    }
-    .dot {
-      left: 9px;
-    }
-
     .books :global(.book-row) {
       grid-template-columns: 1fr;
       gap: var(--space-8);

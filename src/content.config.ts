@@ -14,8 +14,14 @@ const books = defineCollection({
     description: z.string(),
     /** Position on the shelf, low to high. */
     order: z.number().default(99),
-    /** Spine colour. Ignored for `planned` books, which are always grey. */
+    /** Cover and spine colour. Ignored on the spine of `planned` books, which are always grey. */
     color: z.string().default('#2f5ea8'),
+    /** Text and figure colour on the cover and spine. */
+    ink: z.string().default('#f3ead8'),
+    /** The one big word on the cover. Defaults to the title's first word. */
+    keyword: z.string().optional(),
+    /** The small figure above the keyword. */
+    figure: z.enum(['histogram', 'two-normals', 'spectrum', 'dag', 'graph']).optional(),
     /** `planned` = nothing written yet: greyed out and not clickable. */
     status: z.enum(['planned', 'draft', 'in-progress', 'complete']).default('in-progress'),
     updated: z.coerce.date().optional(),
