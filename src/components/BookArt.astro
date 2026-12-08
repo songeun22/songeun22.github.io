@@ -1,0 +1,122 @@
+---
+import { paperInk, type ShelfItem } from '../lib/library';
+
+/**
+ * The printed face of a book: white paper with a small meta line across
+ * the top, and a coloured plate pasted below it holding a figure for the
+ * book's theme and one tall condensed word filling the plate's width.
+ * Pure SVG in a fixed 120 x 168 frame, so it scales to whatever box it
+ * is placed in.
+ */
+interface Props {
+  item: ShelfItem;
+}
+
+const { item } = Astro.props;
+const d = item.book.data;
+const ink = d.ink;
+const metaInk = paperInk(d);
+const keyword = d.keyword ?? d.title.split(' ')[0];
+const vol = String(d.order).padStart(2, '0');
+const year = (d.updated ?? new Date()).getFullYear();
+
+/* Figures are drawn in a 100 x 64 box, baseline at y = 64. */
+const bell = (x: number, mu: number, sd: number) => Math.exp(-0.5 * ((x - mu) / sd) ** 2);
+const curve = (mu: number, from = 0, to = 100) => {
+  const pts: string[] = [];
+  for (let x = from; x <= to; x += 2) pts.push(`${x},${(64 - 56 * bell(x, mu, 12)).toFixed(1)}`);
+  return pts;
+};
+
+let figure = '';
+switch (d.figure) {
+  case 'histogram': {
+    // Calibration scores, with the conformal quantile cutting off the tail.
+    const h = [6, 12, 20, 29, 34, 30, 22, 15, 9, 6, 3];
+    figure = h
+      .map((v, i) => `<rect x="${(i * 9.1).toFixed(1)}" y="${64 - v * 1.7}" width="7.6" height="${v * 1.7}" fill="${ink}"${i >= 8 ? ' opacity="0.35"' : ''}/>`)
+      .join('');
+    figure += `<line x1="72" y1="0" x2="72" y2="64" stroke="${ink}" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+    break;
+  }
+  case 'two-normals': {
+    // Null and alternative, with the rejection region shaded.
+    const tail = `M58,64 L${curve(38, 58).join(' L')} L100,64 Z`;
+    figure =
+      `<path d="${tail}" fill="${ink}" opacity="0.45"/>` +
+      `<path d="M${curve(38).join(' L')}" fill="none" stroke="${ink}" stroke-width="1.6"/>` +
+      `<path d="M${curve(64).join(' L')}" fill="none" stroke="${ink}" stroke-width="1.6" stroke-dasharray="3 2"/>` +
+      `<line x1="0" y1="64" x2="100" y2="64" stroke="${ink}" stroke-width="0.8"/>`;
+    break;
+  }
+  case 'spectrum': {
+    // A decaying eigenvalue spectrum.
+    figure = Array.from({ length: 26 }, (_, i) => {
+      const v = 56 * Math.exp(-i / 5) + 4;
+      return `<rect x="${(i * 3.85).toFixed(2)}" y="${(64 - v).toFixed(1)}" width="2.6" height="${v.toFixed(1)}" fill="${ink}"/>`;
+    }).join('');
+    break;
+  }
+  case 'dag': {
+    // A confounder pointing at both treatment and outcome.
+    const n = [[50, 10], [22, 54], [78, 54]];
+    const edges = [[0, 1], [0, 2], [1, 2]];
+    figure = `<defs><marker id="arrow-${item.book.id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="${ink}"/></marker></defs>`;
+    figure += edges
+      .map(([a, b]) => {
+        const [x1, y1] = n[a], [x2, y2] = n[b];
+        const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+        return `<line x1="${x1 + (dx / len) * 10}" y1="${y1 + (dy / len) * 10}" x2="${x2 - (dx / len) * 11}" y2="${y2 - (dy / len) * 11}" stroke="${ink}" stroke-width="1.4" marker-end="url(#arrow-${item.book.id})"/>`;
+      })
+      .join('');
+    figure += n.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="9" fill="${i === 0 ? ink : 'none'}" stroke="${ink}" stroke-width="1.4"/>`).join('');
+    break;
+  }
+  case 'graph': {
+    // An undirected graphical model.
+    const n = [[8, 18], [36, 6], [72, 14], [92, 42], [60, 48], [24, 58], [46, 28]];
+    const edges = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [1, 6], [6, 4], [6, 0], [2, 6]];
+    figure =
+      edges.map(([a, b]) => `<line x1="${n[a][0]}" y1="${n[a][1]}" x2="${n[b][0]}" y2="${n[b][1]}" stroke="${ink}" stroke-width="1"/>`).join('') +
+      n.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="${ink}"/>`).join('');
+    break;
+  }
+}
+---
+
+<svg class="book-art" viewBox="0 0 120 168" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <rect width="120" height="168" fill="#ffffff" />
+  <g class="meta" fill={metaInk}>
+    <text x="18" y="19">S. KIM</text>
+    <text x="60" y="19" text-anchor="middle">( {year} )</text>
+    <text x="102" y="19" text-anchor="end">VOL. {vol}</text>
+  </g>
+  {/* The plate: the old full-bleed poster at 0.7, drawn in its own 120 x 168 units. */}
+  <g transform="translate(18 25) scale(0.7)">
+    <rect width="120" height="168" fill={d.color} />
+    {/* Centred above the keyword's cap height (~y 94). */}
+    {figure && <g transform="translate(17.5 20) scale(0.85)" set:html={figure} />}
+    <text class="keyword" x="8" y="158" fill={ink} textLength="104" lengthAdjust="spacingAndGlyphs">{keyword}</text>
+  </g>
+</svg>
+
+<style>
+  .book-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .meta {
+    font-family: var(--font-sans);
+    font-size: 4.4px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .keyword {
+    font-family: var(--font-poster);
+    font-size: 64px;
+    font-weight: 500;
+  }
+</style>

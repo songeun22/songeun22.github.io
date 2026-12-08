@@ -10,6 +10,8 @@
   --font-serif: 'Source Serif 4 Variable', Georgia, serif;
   /* Headings only (h1, h2, brand). Latin only: Hangul falls back. */
   --font-display: 'Cairo Play Variable', var(--font-sans);
+  /* Book covers only: tall condensed poster type. */
+  --font-poster: 'Antonio Variable', 'Arial Narrow', var(--font-sans);
   /* Running text: Inter at a light weight. */
   --weight-body: 300;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;

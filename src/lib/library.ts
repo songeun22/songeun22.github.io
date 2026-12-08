@@ -91,3 +91,20 @@ export async function getShelf() {
 export type ShelfItem = Awaited<ReturnType<typeof getShelf>>[number];
 export type Book = CollectionEntry<'books'>;
 export type Chapter = CollectionEntry<'library'>;
+
+/** Relative luminance of a #rrggbb colour, 0 (black) to 1 (white). */
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.04) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * Whichever of a book's two colours reads on white paper: the darker one.
+ * Used for text set on the white cover margin and the white spine.
+ */
+export function paperInk(data: { color: string; ink: string }) {
+  return luminance(data.color) < luminance(data.ink) ? data.color : data.ink;
+}
